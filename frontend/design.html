@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise RAG: reading desk mockup</title>
+<style>
+  :root { --bg:#fbfcfd; --panel:#fff; --ink:#14213d; --soft:#56627a; --line:#dde2ec; --accent:#2b4acb; --mark:#ffe766;
+          --good:#1a7f4b; --bad:#b93426; --wait:#8a5b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Source Sans 3", "Source Sans Pro", system-ui, sans-serif; }
+  .note { background: #e4e8ee; padding: 8px 24px; font-size: 13px; }
+  .top { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding: 0 24px; background: var(--panel); }
+  .top strong { margin-right: 24px; font-size: 17px; }
+  .top button { font: inherit; color: inherit; background: none; border: 0; padding: 13px 14px; cursor: pointer; }
+  .top button[aria-current="page"] { box-shadow: inset 0 -4px 0 var(--accent); font-weight: 700; }
+  .top .where { margin-left: auto; display: flex; gap: 8px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 24px 48px; }
+  h2 { font-size: 20px; margin: 0 0 12px; } h3 { font-size: 16px; margin: 0 0 8px; }
+  .soft { color: var(--soft); } .small { font-size: 13px; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .wait { color: var(--wait); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 14px; min-width: 0; }
+  .desk { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .two > div, .desk > div { min-width: 0; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .reading { font-family: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif; font-size: 17px; line-height: 1.65; }
+  mark { background: var(--mark); color: inherit; padding: 0 2px; }
+
+  .btn { font: inherit; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+  .btn.quiet { background: #fff; color: var(--accent); }
+  .btn.danger { background: #fff; border-color: var(--bad); color: var(--bad); }
+  .btn.danger.solid { background: var(--bad); color: #fff; }
+  .btn.small { padding: 3px 10px; font-size: 13px; }
+  select, input[type="text"], input[type="number"] { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; max-width: 100%; }
+  label.field { display: block; font-size: 13px; color: var(--soft); margin-bottom: 8px; min-width: 0; }
+  label.field > * { display: block; width: 100%; margin-top: 3px; color: var(--ink); font-size: 14px; }
+  :focus-visible { outline: 3px solid #e2a100; outline-offset: 2px; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.pick { cursor: pointer; } tr.pick:hover { background: #f0f3fa; } tr.on { background: #e8edfb; }
+
+  .cite { font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 4px; padding: 0 6px; cursor: pointer; background: var(--accent); color: #fff; vertical-align: 2px; }
+  .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 20px; padding: 1px 8px; white-space: nowrap; }
+  .tag.up { border-color: var(--good); color: var(--good); } .tag.down { border-color: var(--bad); color: var(--bad); }
+
+  /* The stages of one question, in the order they ran */
+  .steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; margin: 6px 0 14px; padding: 3px; }
+  .step { font: inherit; color: inherit; text-align: left; background: var(--panel); border: 1px solid var(--line); border-right: 0; padding: 10px 14px; cursor: pointer; }
+  .step:first-child { border-radius: 8px 0 0 8px; } .step:last-child { border-right: 1px solid var(--line); border-radius: 0 8px 8px 0; }
+  .step b, .step span { display: block; } .step span { font-size: 13px; color: var(--soft); }
+  .step[aria-pressed="true"] { background: #e8edfb; box-shadow: inset 0 -4px 0 var(--accent); }
+  .share { height: 5px; background: var(--line); border-radius: 3px; margin-top: 6px; }
+  .share i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+  /* A chunk that opens to show its text */
+  .chunk { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; background: var(--panel); }
+  .chunk > button { font: inherit; color: inherit; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; cursor: pointer; display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+  .chunk .rank { font-weight: 700; min-width: 26px; }
+  .chunk .text { padding: 0 12px 10px 46px; }
+  .chunk .excerpt { flex: 0 0 100%; min-width: 0; padding-left: 36px; color: var(--soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chunk.dropped { border-style: dashed; background: #f4f5f8; }
+  .query { border-left: 4px solid var(--accent); background: var(--panel); padding: 8px 12px; margin: 6px 0 12px; }
+  .meter { height: 10px; background: var(--line); border-radius: 4px; overflow: hidden; } .meter i { display: block; height: 100%; min-width: 4px; background: var(--accent); }
+  .drop { border: 2px dashed #9aa6bd; border-radius: 8px; padding: 16px; text-align: center; margin-bottom: 14px; }
+  .confirm { border: 2px solid var(--bad); border-radius: 8px; padding: 14px; margin-bottom: 14px; background: #fff; }
+  details > summary { cursor: pointer; font-weight: 600; }
+  .counts { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+  .counts label.field { margin: 0; } .counts input[type="number"] { width: 110px; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .key { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+
+  @media (max-width: 900px) { .desk, .two, .three, .charts { grid-template-columns: minmax(0, 1fr) !important; } main { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="note">Mockup of design B. Documents, answers, scores and timings are made up. Menu items, table rows, stages, chunks, source numbers and Delete all respond to clicks.</div>
+<nav class="top" id="top"></nav>
+<main id="main"></main>
+
+<script>
+// ============================ Sample data ====================================
+// Chunks: [document, page, tokens, rerank score, text]
+const CHUNKS = {
+  c1: ["handbook.pdf", 4, 38, 8.1, "Annual leave. Full-time employees receive twenty days of paid leave each year. Leave accrues monthly from the first day of work."],
+  c2: ["handbook.pdf", 5, 27, 6.4, "Up to five unused days carry over to the next year. Managers approve requests in the HR portal."],
+  c3: ["handbook.pdf", 5, 31, -2.3, "Sick leave. Employees may take ten days of paid sick leave. A doctor's note is needed after three days."],
+  c4: ["handbook.pdf", 6, 24, 1.7, "Contractors are not eligible for paid leave. Their time off is set by their own contract."],
+  c5: ["calendar-2026.xlsx", 1, 40, -0.9, "Public holidays 2026: 1 January, 26 January, 15 August, 2 October, 25 December."],
+  c6: ["security.pdf", 2, 29, -9.6, "Every visitor must sign in at reception. Lost badges are reported within one hour."],
+  c7: ["travel.pdf", 3, 35, -7.2, "Holiday pay for travel days is calculated on the employee's base salary."],
+  c8: ["handbook.pdf", 12, 33, -4.8, "Parental leave is separate from annual leave and is described in section 9."],
+};
+
+const QUESTION = "hols - how many do I get, can I carry them over?";
+
+// Each search query with what each method found, best first.
+const QUERIES = [
+  { origin: "Rewritten question", text: "How many days of annual leave do employees receive, and can unused days be carried over?",
+    dense: ["c1", "c2", "c4", "c8", "c3", "c5"], bm25: ["c2", "c1", "c8", "c4", "c3"] },
+  { origin: "Extra phrasing 1", text: "annual paid holiday entitlement per year",
+    dense: ["c1", "c5", "c7", "c4", "c2", "c3"], bm25: ["c1", "c5", "c7"] },
+  { origin: "Extra phrasing 2", text: "carry forward unused vacation days",
+    dense: ["c2", "c1", "c8", "c3", "c6"], bm25: ["c2", "c1"] },
+];
+
+const BUDGET = 2000;
+const STAGES = [
+  { key: "query", name: "1. Query changes", ms: () => 3100, result: () => `${QUERIES.length} search queries` },
+  { key: "search", name: "2. Search", ms: () => 900, result: () => `${searched().length} chunks retrieved` },
+  { key: "rerank", name: "3. Rerank", ms: () => state.rerank ? 175 * searched().length : 0,
+    result: () => state.rerank ? `${searched().length} reranked → best ${kept().length}` : "Off" },
+  { key: "context", name: "4. Context", ms: () => 5, result: () => `${kept().length} chunks, ${contextTokens()} tokens` },
+  { key: "answer", name: "5. Answer", ms: () => 17600, result: () => `${cited().length} citations` },
+];
+
+// Reciprocal Rank Fusion, as the backend does it: 1 / (60 + rank) from every list.
+function fuse(lists) {
+  const score = {};
+  lists.forEach(list => list.forEach((id, i) => score[id] = (score[id] || 0) + 1 / (61 + i)));
+  return Object.keys(score).sort((a, b) => score[b] - score[a] || a.localeCompare(b)).map(id => ({ id, score: score[id] }));
+}
+const combined = query => fuse([query.dense, query.bm25]);
+// With reranking, `retrieve` chunks are fetched and the best `keep` survive; without it, only `keep` are fetched.
+const fetchCount = () => state.rerank ? state.retrieve : state.keep;
+const allFound = () => fuse(QUERIES.map(q => combined(q).map(r => r.id)));
+const searched = () => allFound().slice(0, fetchCount());
+const reranked = () => searched().map((r, i) => ({ id: r.id, was: i + 1, score: CHUNKS[r.id][3] })).sort((a, b) => b.score - a.score);
+const kept = () => (state.rerank ? reranked() : searched()).slice(0, state.keep);
+const contextTokens = () => kept().reduce((sum, r) => sum + CHUNKS[r.id][2], 0);
+const sourceId = n => kept()[n - 1].id;
+
+// The sample answer has one sentence per fact; a fact is only stated if its chunk reached the model.
+const FACTS = { c1: "You get twenty days of paid annual leave each year", c2: "Up to five unused days carry over to the next year" };
+const cited = () => Object.keys(FACTS).map(id => ({ id, n: kept().findIndex(r => r.id === id) + 1 })).filter(c => c.n);
+
+// ============================ What is on screen ==============================
+const state = {
+  screen: "Playground", stage: "rerank", query: 0, source: 1, open: new Set(),
+  retrieve: 8, keep: 3, rerank: true, k: 5, level: "passage",
+  doc: "handbook.pdf", confirm: null, filter: "", uploaded: 0,
+  docs: [ // name, status, colour, size
+    ["handbook.pdf", "Indexed", "good", "1.2 MB"], ["security.pdf", "Indexed", "good", "380 KB"],
+    ["travel.pdf", "Indexed", "good", "212 KB"], ["calendar-2026.xlsx", "Indexed", "good", "54 KB"],
+    ["scan-0031.pdf", "Failed: no readable text", "bad", "2.8 MB"],
+  ],
+};
+
+// Chunk ids of a document, in reading order.
+const chunksOf = doc => Object.keys(CHUNKS).filter(id => CHUNKS[id][0] === doc).sort((a, b) => CHUNKS[a][1] - CHUNKS[b][1]);
+
+const cite = n => `<button class="cite" data-source="${n}" aria-label="Show source ${n}">${n}</button>`;
+const answer = () => cited().length
+  ? cited().map(c => `${FACTS[c.id]} ${cite(c.n)}.`).join(" ")
+  : "I don't know based on the provided documents.";
+
+// A chunk row that opens to its full text. `key` keeps rows in different lists separate.
+function chunkRow(key, id, rank, info, dropped) {
+  const [doc, page, tokens, , text] = CHUNKS[id];
+  const open = state.open.has(key);
+  return `<div class="chunk ${dropped ? "dropped" : ""}">
+    <button data-open="${key}" aria-expanded="${open}"><span class="rank">${rank}</span><b>${doc}</b><span class="soft small">page ${page}, ${tokens} tokens</span>${info}
+      ${open ? "" : `<span class="excerpt">${text}</span>`}</button>
+    ${open ? `<div class="text reading">${text}</div>` : ""}</div>`;
+}
+
+// ============================ Playground =====================================
+const STAGE_VIEWS = {
+  query: () => `<h3>What you typed</h3><div class="query">${QUESTION}</div>
+    <h3>Rewrite <span class="soft small">qwen2.5:7b-instruct, 1.4 s, 96 tokens in, 24 out</span></h3>
+    <div class="query">${QUERIES[0].text}</div>
+    <h3>Multi-query <span class="soft small">1.7 s, 104 tokens in, 22 out</span></h3>
+    ${QUERIES.slice(1).map(q => `<div class="query">${q.text}</div>`).join("")}
+    <h3>HyDE <span class="tag">Off</span></h3>
+    <p class="soft">When on, the made-up answer passage that was searched for shows here.</p>
+    <p class="soft">The search uses these queries. Reranking and the answer use your own words.</p>`,
+
+  search: () => {
+    const q = QUERIES[state.query];
+    const place = (list, id) => list.includes(id) ? "#" + (list.indexOf(id) + 1) : "not found";
+    return `<p>Hybrid search runs each query by meaning (dense) and by words (BM25), then combines the two lists.</p>
+    <label class="field">Show results for<select data-select="query">${QUERIES.map((x, i) =>
+      `<option value="${i}" ${i === state.query ? "selected" : ""}>${x.origin}: ${x.text}</option>`).join("")}</select></label>
+    <div class="two"><div><h3>Retrieved for this query</h3>${combined(q).map((r, i) => chunkRow("q" + state.query + r.id, r.id, i + 1,
+        `<span class="tag">dense ${place(q.dense, r.id)}</span><span class="tag">BM25 ${place(q.bm25, r.id)}</span>`)).join("")}</div>
+      <div><h3>Retrieved, all ${QUERIES.length} queries combined</h3>${searched().map((r, i) => chunkRow("all" + r.id, r.id, i + 1,
+        `<span class="soft small">score ${r.score.toFixed(3)}</span>`)).join("")}</div></div>`;
+  },
+
+  rerank: () => !state.rerank ? '<p class="soft">Reranking is off: the search order is used as it is.</p>' : `<p>A cross-encoder reads your question with all ${searched().length} retrieved chunks and orders them again. The best ${state.keep} are kept. Click a chunk to read it.</p>
+    <div class="two"><div><h3>Before: order from search</h3>${searched().map((r, i) => chunkRow("b" + r.id, r.id, i + 1,
+        `<span class="soft small">search score ${r.score.toFixed(3)}</span>`)).join("")}</div>
+      <div><h3>After: reranked</h3>${reranked().map((r, i) => {
+        const move = r.was - (i + 1);
+        const tag = move > 0 ? `<span class="tag up">▲ ${move}, was #${r.was}</span>`
+          : move < 0 ? `<span class="tag down">▼ ${-move}, was #${r.was}</span>` : `<span class="tag">same place</span>`;
+        return chunkRow("a" + r.id, r.id, i + 1,
+          `${tag}<span class="soft small">rerank score ${r.score.toFixed(1)}</span>${i >= state.keep ? '<span class="tag">dropped</span>' : ""}`, i >= state.keep);
+      }).join("")}</div></div>`,
+
+  context: () => `<p>Exactly what the model was given: ${contextTokens()} of ${BUDGET} tokens.</p>
+    <div class="meter"><i style="width:${contextTokens() / BUDGET * 100}%"></i></div><br>
+    ${kept().map((r, i) => chunkRow("x" + r.id, r.id, i + 1,
+      `<span class="tag">source ${i + 1}</span>${FACTS[r.id] ? '<span class="tag up">cited</span>' : '<span class="tag">not cited</span>'}`)).join("")}
+    <h3>Left out</h3>
+    ${state.rerank && reranked().length > state.keep ? reranked().slice(state.keep).map((r, i) => chunkRow("o" + r.id, r.id, i + state.keep + 1,
+      `<span class="tag">not in the best ${state.keep} after reranking</span>`, true)).join("") : '<p class="soft">Nothing was left out.</p>'}
+    <p class="soft">Parent chunks, neighbouring chunks and compression are off here. When on, the widened or shortened text shows above.</p>`,
+
+  answer: () => `<div class="two"><div class="scroll"><table>
+      <tr><th>Model</th><td>qwen2.5:7b-instruct</td></tr><tr><th>Prompt version</th><td>v1</td></tr><tr><th>Temperature</th><td>0</td></tr>
+      <tr><th>Tokens for answering</th><td>312 in, 38 out</td></tr><tr><th>Time</th><td>17.6 s</td></tr><tr><th>Stopped because</th><td>finished normally</td></tr><tr><th>Warnings</th><td>none</td></tr></table></div>
+    <div><h3>Citations</h3><div class="scroll"><table><tr><th></th><th>Document</th><th class="n">Page</th></tr>
+      ${cited().map(c => c.n).map(n => `<tr class="pick" data-source="${n}" tabindex="0"><td>${n}</td><td>${CHUNKS[sourceId(n)][0]}</td><td class="n">${CHUNKS[sourceId(n)][1]}</td></tr>`).join("")}</table></div></div></div>`,
+};
+
+function playground() {
+  const total = STAGES.reduce((sum, s) => sum + s.ms(), 0);
+  state.source = Math.min(state.source, kept().length);
+  const chosen = CHUNKS[sourceId(state.source)];
+  const select = (label, options) => `<label class="field">${label}<select>${options.map(o => `<option>${o}</option>`).join("")}</select></label>`;
+  const check = (label, on) => `<label style="display:block"><input type="checkbox" ${on ? "checked" : ""}> ${label}</label>`;
+  return `
+  <details class="panel"><summary>Settings: hybrid search, rerank, rewrite, multi-query</summary><div class="three" style="margin-top:12px">
+    <div><h3>Before search</h3>${check("Rewrite the question", true)}${check("Multi-query", true)}${check("HyDE", false)}<br>${select("Saved pipeline", ["hybrid + rerank", "dense baseline", "none (custom)"])}</div>
+    <div><h3>Search and rerank</h3>${select("Search", ["Hybrid", "Dense", "BM25", "MMR"])}${select("Reranker model", ["ms-marco-MiniLM-L-6-v2", "bge-reranker-base"])}<div class="two"><label class="field">Dense candidates<input type="number" value="30"></label><label class="field">BM25 candidates<input type="number" value="30"></label></div></div>
+    <div><h3>Context and answer</h3>${check("Show the parent chunk", false)}${check("Add neighbouring chunks", false)}${check("Compress to relevant sentences", false)}<br>${select("Model", ["qwen2.5:7b-instruct", "llama3.2"])}<button class="btn quiet small">Save as pipeline</button></div>
+  </div></details>
+  <div class="panel counts">
+    <label class="field">Chunks to retrieve<input type="number" data-count="retrieve" value="${state.retrieve}" min="1" max="100" ${state.rerank ? "" : "disabled"}></label>
+    <label style="padding-bottom:7px"><input type="checkbox" data-toggle="rerank" ${state.rerank ? "checked" : ""}> Rerank them</label>
+    <label class="field">${state.rerank ? "Keep after reranking" : "Chunks to use"}<input type="number" data-count="keep" value="${state.keep}" min="1" max="50"></label>
+    <span class="soft small" style="padding-bottom:8px">${state.rerank ? `All ${state.retrieve} retrieved chunks are reranked; the best ${state.keep} go to the model.` : `The top ${state.keep} from search go to the model.`}
+      ${state.retrieve > allFound().length && state.rerank ? ` This sample only has ${allFound().length} matching chunks.` : ""}</span>
+  </div>
+  <p style="display:flex;gap:8px"><input type="text" value="${QUESTION}" style="flex:1;min-width:0" aria-label="Your question"><button class="btn">Ask</button></p>
+
+  <div class="desk">
+    <div class="panel"><h3>Answer</h3><p class="reading" style="font-size:20px">${answer()}</p><p class="soft">${(total / 1000).toFixed(1)} s. Click a number to see its source.</p></div>
+    <div class="panel"><h3>Source ${state.source}: ${chosen[0]}, page ${chosen[1]}</h3><p class="reading"><mark>${chosen[4]}</mark></p>
+      <button class="btn quiet small" data-doc="${chosen[0]}">See all chunks of this document</button></div>
+  </div>
+
+  <h2>How this answer was made</h2>
+  <div class="steps">${STAGES.map(s => `<button class="step" data-stage="${s.key}" aria-pressed="${s.key === state.stage}">
+    <b>${s.name}</b><span>${s.result()}</span><span>${s.ms() < 100 ? s.ms() + " ms" : (s.ms() / 1000).toFixed(1) + " s"}</span>
+    <div class="share" title="Share of the total time"><i style="width:${Math.max(s.ms() / total * 100, 2)}%"></i></div></button>`).join("")}</div>
+  ${STAGE_VIEWS[state.stage]()}`;
+}
+
+// ============================ Documents ======================================
+function documentDetail(doc) {
+  if (!doc) return '<p class="soft">Select a document to see its chunks.</p>';
+  const all = chunksOf(doc[0]);
+  const shown = all.filter(id => CHUNKS[id][4].toLowerCase().includes(state.filter.toLowerCase()));
+  const tokens = all.reduce((sum, id) => sum + CHUNKS[id][2], 0);
+  const head = `<h2>${doc[0]}</h2>
+    <p><button class="btn quiet small">Process again</button> <button class="btn danger small" data-ask="${doc[0]}">Delete</button></p>`;
+  if (doc[2] === "bad") return head + '<div class="panel bad">No readable text was found, so there are no chunks. Upload a clearer scan, or process it again.</div>';
+  if (!all.length) return head + '<div class="panel soft">No chunks yet. Build an index to create them.</div>';
+  return head + `<div class="two">
+      <label class="field">Index build<select><option>Recursive, 512 tokens</option><option>Sentence, 2 per chunk</option></select></label>
+      <label class="field">Find in chunks<input type="text" id="filter" value="${state.filter}" placeholder="Type a word"></label></div>
+    <p class="soft">${all.length} chunks, ${tokens} tokens. Click a chunk to read it.</p>
+    ${shown.length ? shown.map(id => chunkRow("d" + id, id, all.indexOf(id) + 1, "")).join("") : '<p class="soft">No chunk contains that text.</p>'}`;
+}
+
+function documents() {
+  const selected = state.docs.find(d => d[0] === state.doc);
+  return `
+  <div class="drop"><button class="btn" data-action="upload">Upload documents</button>
+    <div class="soft small">Or drop files here: PDF, Word, PowerPoint, Excel, HTML, Markdown, CSV or text, up to 50 MB each</div></div>
+  ${state.uploaded ? `<p class="wait">New files are searchable after you build an index. <button class="btn small">Build index now</button></p>` : ""}
+  ${state.confirm ? `<div class="confirm" role="alertdialog" aria-label="Delete document"><b>Delete ${state.confirm}?</b>
+    <p>The file and its chunks are removed from every index build. Saved runs lose its text. This cannot be undone.</p>
+    <button class="btn danger solid" data-action="delete">Delete document</button> <button class="btn quiet" data-action="cancel">Keep it</button></div>` : ""}
+  <div class="desk" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div><h2>Documents <span class="soft small">${state.docs.length} files</span></h2>
+      <div class="scroll"><table><tr><th>Name</th><th>Status</th><th class="n">Chunks</th><th class="n">Size</th><th></th></tr>
+      ${state.docs.map(d => `<tr class="pick ${d[0] === state.doc ? "on" : ""}" data-doc="${d[0]}" tabindex="0"><td>${d[0]}</td><td class="${d[2]}">${d[1]}</td>
+        <td class="n">${chunksOf(d[0]).length}</td><td class="n">${d[3]}</td><td><button class="btn danger small" data-ask="${d[0]}">Delete</button></td></tr>`).join("")}</table></div>
+      <details class="panel" style="margin-top:14px"><summary>Build a new index</summary><div style="margin-top:10px">
+        <label class="field">Chunking<select><option>Recursive</option><option>Sentence</option><option>Layout</option><option>Parent and child</option><option>Semantic</option><option>Fixed</option><option>Contextual header</option><option>Proposition (slow)</option></select></label>
+        <div class="two"><label class="field">Chunk size (tokens)<input type="number" value="512"></label><label class="field">Overlap (tokens)<input type="number" value="64"></label></div>
+        <button class="btn">Build index</button></div></details></div>
+    <div>${documentDetail(selected)}</div></div>`;
+}
+
+// ============================ Evaluation =====================================
+const PIPELINES = [ // name, colour, line style, correct, faithful, seconds
+  ["Dense", "#2b4acb", "", .68, .88, 19], ["Hybrid", "#b4560a", "7 4", .77, .90, 21], ["Hybrid + rerank", "#0d7462", "2 3", .81, .92, 27],
+];
+// Each question's ranked results per pipeline, ten deep. A token is file + passage number; 0 means not relevant.
+const EVAL = [
+  ["What does error ERR-4021 mean?", 1, ["B0 C0 B0 D0 A0 C0 A1 D0 B0 C0", "A1 B0 C0 B0 D0 A0 C0 D0 B0 C0", "A1 A0 B0 C0 D0 B0 C0 D0 A0 B0"]],
+  [QUESTION, 2, ["A0 C0 A1 B0 D0 A0 A2 C0 B0 D0", "A1 A0 C0 A2 B0 D0 A0 C0 B0 D0", "A1 A2 A0 A0 C0 B0 D0 A0 C0 B0"]],
+  ["Which grades get extra leave, and how much?", 3, ["A1 B0 A0 C0 A2 D0 B0 A0 C0 A3", "A1 A2 B0 A0 C0 A0 A3 D0 B0 C0", "A1 A2 A0 A3 B0 C0 A0 D0 B0 C0"]],
+  ["When must a lost badge be reported?", 1, ["B1 A0 C0 B0 D0 A0 C0 D0 A0 B0", "A0 B1 C0 B0 D0 A0 C0 D0 A0 B0", "B1 B0 A0 C0 D0 A0 C0 D0 A0 B0"]],
+];
+
+// The same definitions the backend uses (app/evaluation/metrics.py).
+function scores(ranking, total, k, level) {
+  let results = ranking.split(" ").map(token => [token[0], Number(token.slice(1))]);
+  const relevantFiles = new Set(results.filter(r => r[1]).map(r => r[0]));
+  if (level === "doc") results = [...new Map(results.map(r => [r[0], [r[0], relevantFiles.has(r[0]) ? r[0] : 0]])).values()];
+  const wanted = level === "doc" ? relevantFiles.size : total;
+  const seen = new Set();
+  let hits = 0, first = 0, fresh = 0, precisionSum = 0, gain = 0;
+  results.slice(0, k).forEach(([, item], i) => {
+    if (!item) return;
+    hits++; first = first || i + 1;
+    if (!seen.has(item)) { seen.add(item); fresh++; precisionSum += fresh / (i + 1); gain += 1 / Math.log2(i + 2); }
+  });
+  let ideal = 0;
+  for (let i = 0; i < Math.min(wanted, k); i++) ideal += 1 / Math.log2(i + 2);
+  return { precision: hits / k, recall: seen.size / wanted, hit: hits ? 1 : 0, mrr: first ? 1 / first : 0,
+           map: precisionSum / Math.min(wanted, k), ndcg: gain / ideal };
+}
+const mean = (pipeline, k, name) => EVAL.reduce((sum, q) => sum + scores(q[2][pipeline], q[1], k, state.level)[name], 0) / EVAL.length;
+
+// One metric for every pipeline at k = 1 to 10, with the chosen k marked.
+function curve(title, name) {
+  const x = k => 40 + (k - 1) * 40, y = v => 170 - v * 150;
+  return `<div class="panel"><h3>${title} for each k</h3><svg viewBox="0 0 420 200" width="100%" role="img" aria-label="${title} at k from 1 to 10">
+    ${[0, .5, 1].map(v => `<path d="M40 ${y(v)}H400" stroke="var(--line)"/><text x="12" y="${y(v) + 4}" font-size="11" fill="var(--soft)">${v}</text>`).join("")}
+    <path d="M${x(state.k)} 15V170" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3"/>
+    ${[...Array(10)].map((_, i) => `<text x="${x(i + 1) - 3}" y="188" font-size="11" fill="var(--soft)">${i + 1}</text>`).join("")}
+    ${PIPELINES.map((p, n) => `<polyline fill="none" stroke="${p[1]}" stroke-width="2.5" stroke-dasharray="${p[2]}"
+      points="${[...Array(10)].map((_, i) => `${x(i + 1)},${y(mean(n, i + 1, name))}`).join(" ")}"/>
+      <circle cx="${x(state.k)}" cy="${y(mean(n, state.k, name))}" r="4.5" fill="${p[1]}"><title>${p[0]}: ${mean(n, state.k, name).toFixed(2)}</title></circle>`).join("")}
+  </svg></div>`;
+}
+
+const legend = () => `<p class="small">${PIPELINES.map(p => `<span style="margin-right:18px"><span class="key" style="border-color:${p[1]};border-top-style:${p[2] ? (p[2] === "2 3" ? "dotted" : "dashed") : "solid"}"></span>${p[0]}</span>`).join("")}</p>`;
+
+function evaluation() {
+  const k = state.k;
+  const columns = [["precision", `Precision@${k}`], ["recall", `Recall@${k}`], ["hit", `Hit rate@${k}`], ["mrr", `MRR@${k}`], ["map", `MAP@${k}`], ["ndcg", `NDCG@${k}`]];
+  const best = name => Math.max(...PIPELINES.map((_, n) => mean(n, k, name)));
+  return `<h2>Compare pipelines</h2>
+    <p><button class="btn">Run experiment</button> <button class="btn quiet">Import questions</button> <button class="btn quiet">Download CSV</button></p>
+    <div class="panel counts">
+      <label class="field">k: how many top results to score<select data-count="k">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option ${n === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label class="field">Judge relevance by<select data-select="level"><option value="passage" ${state.level === "passage" ? "selected" : ""}>Passages (chunk level)</option><option value="doc" ${state.level === "doc" ? "selected" : ""}>Documents</option></select></label>
+      <span class="soft small" style="padding-bottom:8px">Changing k rescores the saved results. Nothing is run again.</span></div>
+    <h3>Retrieval</h3>
+    <div class="scroll panel"><table><tr><th>Pipeline</th>${columns.map(c => `<th class="n">${c[1]}</th>`).join("")}</tr>
+      ${PIPELINES.map((p, n) => `<tr><td>${p[0]}</td>${columns.map(c => { const v = mean(n, k, c[0]); return `<td class="n">${v === best(c[0]) ? `<b>${v.toFixed(2)}</b>` : v.toFixed(2)}</td>`; }).join("")}</tr>`).join("")}</table>
+      <p class="soft small">Best value in each column is bold.</p></div>
+    ${legend()}<div class="charts">${curve("Precision", "precision")}${curve("Recall", "recall")}</div>
+    <h3>Answers <span class="soft small">these do not depend on k</span></h3>
+    <div class="scroll panel"><table><tr><th>Pipeline</th><th class="n">Correct</th><th class="n">Faithful</th><th class="n">Seconds per answer</th></tr>
+      ${PIPELINES.map(p => `<tr><td>${p[0]}</td><td class="n">${p[3].toFixed(2)}</td><td class="n">${p[4].toFixed(2)}</td><td class="n">${p[5]}</td></tr>`).join("")}</table></div>
+    <h3>Question by question</h3><p class="soft">P is precision@${k}, R is recall@${k}. Click a cell to open that run's stage-by-stage breakdown.</p>
+    <div class="scroll panel"><table><tr><th>Question</th>${PIPELINES.map(p => `<th>${p[0]}</th>`).join("")}</tr>
+      ${EVAL.map(q => `<tr><td>${q[0]}</td>${q[2].map(ranking => { const s = scores(ranking, q[1], k, state.level);
+        return `<td><button class="btn quiet small" data-screen="Playground">P ${s.precision.toFixed(2)} · R ${s.recall.toFixed(2)}</button></td>`; }).join("")}</tr>`).join("")}</table></div>`;
+}
+
+// ============================ Drawing and clicks =============================
+const SCREENS = { Documents: documents, Playground: playground, Evaluation: evaluation };
+
+function draw() {
+  document.getElementById("top").innerHTML = `<strong>Enterprise RAG</strong>` + Object.keys(SCREENS).map(s =>
+    `<button data-screen="${s}" ${s === state.screen ? 'aria-current="page"' : ""}>${s}</button>`).join("") +
+    `<span class="where"><select aria-label="Collection"><option>HR policies</option></select><button class="btn quiet small">New collection</button><select aria-label="Index build"><option>Recursive, 512 tokens</option></select></span>`;
+  document.getElementById("main").innerHTML = SCREENS[state.screen]();
+}
+
+document.addEventListener("click", event => {
+  const el = event.target.closest("[data-screen],[data-stage],[data-source],[data-open],[data-ask],[data-action],[data-doc]");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.screen) state.screen = d.screen;
+  else if (d.stage) state.stage = d.stage;
+  else if (d.source) state.source = Number(d.source);
+  else if (d.open) state.open.has(d.open) ? state.open.delete(d.open) : state.open.add(d.open);
+  else if (d.ask) state.confirm = d.ask;
+  else if (d.action === "cancel") state.confirm = null;
+  else if (d.action === "delete") {
+    state.docs = state.docs.filter(x => x[0] !== state.confirm);
+    if (state.doc === state.confirm) state.doc = null;
+    state.confirm = null;
+  } else if (d.action === "upload") {
+    state.uploaded += 1;
+    state.doc = `new-file-${state.uploaded}.pdf`;
+    state.docs.push([state.doc, "Uploaded, not indexed", "wait", "640 KB"]);
+  } else if (d.doc) { state.screen = "Documents"; state.doc = d.doc; state.filter = ""; }
+  draw();
+  if (d.ask) document.querySelector(".confirm").scrollIntoView({ block: "center" });
+});
+document.addEventListener("change", event => {
+  const { select, count, toggle } = event.target.dataset;
+  if (select === "query") state.query = Number(event.target.value);
+  else if (select === "level") state.level = event.target.value;
+  else if (toggle === "rerank") state.rerank = event.target.checked;
+  else if (count) {
+    const limit = { retrieve: 100, keep: 50, k: 10 }[count];
+    state[count] = Math.min(Math.max(Math.round(Number(event.target.value)) || 1, 1), limit);
+    // You cannot keep more than were retrieved: move the other number along.
+    if (count === "keep") state.retrieve = Math.max(state.retrieve, state.keep);
+    if (count === "retrieve") state.keep = Math.min(state.keep, state.retrieve);
+  } else return;
+  draw();
+});
+document.addEventListener("input", event => {
+  if (event.target.id !== "filter") return;
+  state.filter = event.target.value;
+  draw();
+  const box = document.getElementById("filter");
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.target.matches("tr.pick")) event.target.click();
+});
+
+// Links such as design.html#Playground-search or #Documents open that view directly.
+const [screen, stage] = location.hash.slice(1).split("-");
+if (SCREENS[screen]) state.screen = screen;
+if (STAGE_VIEWS[stage]) state.stage = stage;
+draw();
+</script>
+</body>
+</html>

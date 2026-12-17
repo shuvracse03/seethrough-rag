@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise RAG: interface mockups</title>
+<style>
+  /* Page around the mockups */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #dfe3e8; color: #1c2430; font: 15px/1.45 "Source Sans 3", "Source Sans Pro", system-ui, sans-serif; }
+  .chooser { max-width: 1240px; margin: 0 auto; padding: 20px 16px 8px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .chooser p { margin: 4px 0; max-width: 80ch; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; align-items: center; }
+  .pick { font: inherit; border: 1px solid #8b96a5; background: #fff; color: inherit; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+  .pick[aria-pressed="true"] { background: #1c2430; border-color: #1c2430; color: #fff; }
+  button:focus-visible, .cite:focus-visible, .chunk:focus-visible { outline: 3px solid #e2a100; outline-offset: 2px; }
+  .about { background: #fff; border-radius: 8px; padding: 12px 16px; margin-top: 10px; }
+  .about dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
+  .about dt { font-weight: 700; } .about dd { margin: 0; }
+
+  /* The mocked app window. Each direction only changes these variables. */
+  .app { max-width: 1240px; margin: 12px auto 32px; border-radius: 10px; overflow: hidden; border: 1px solid #9aa4b2;
+         background: var(--bg); color: var(--ink); min-height: 640px; }
+  .A { --bg:#ffffff; --panel:#f1f4f7; --ink:#1f2937; --soft:#5f6b7a; --line:#d8dee6; --accent:#0f6e8c; --on:#fff; --mark:#d6eef5; }
+  .B { --bg:#fbfcfd; --panel:#ffffff; --ink:#14213d; --soft:#56627a; --line:#dde2ec; --accent:#2b4acb; --on:#fff; --mark:#ffe766; }
+  .C { --bg:#1b2230; --panel:#242d3f; --ink:#e8ecf4; --soft:#a2adc2; --line:#3a465e; --accent:#7fb2ff; --on:#10182a; --mark:#4a4220; --two:#ffb56b; }
+
+  .app h2 { font-size: 20px; margin: 0 0 12px; }
+  .app h3 { font-size: 15px; margin: 0 0 8px; }
+  .soft { color: var(--soft); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .field { margin-bottom: 10px; }
+  .field > span:not(.btn) { display: block; font-size: 13px; color: var(--soft); margin-bottom: 3px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--bg); display: flex; justify-content: space-between; gap: 8px; }
+  .btn { display: inline-block; background: var(--accent); color: var(--on); border-radius: 6px; padding: 7px 14px; font-weight: 600; white-space: nowrap; }
+  .btn.quiet { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 20px; padding: 1px 8px; white-space: nowrap; }
+  .good { color: #1a7f4b; } .bad { color: #c0392b; } .wait { color: #9a6700; }
+  .C .good { color: #6fd99f; } .C .bad { color: #ff8f85; } .C .wait { color: #f4c95d; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--soft); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  details > summary { cursor: pointer; font-weight: 600; }
+
+  .cite { font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 4px; padding: 0 5px; cursor: pointer; background: var(--accent); color: var(--on); vertical-align: 2px; }
+  .chunk { border-left: 3px solid var(--line); padding: 8px 12px; margin-bottom: 8px; cursor: pointer; }
+  .chunk.on { border-color: var(--accent); background: var(--mark); }
+  mark { background: var(--mark); color: inherit; padding: 0 2px; }
+
+  /* Time spent per stage, drawn to scale */
+  .timeline { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0; background: var(--line); }
+  .timeline i { display: block; min-width: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+  .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  .bar { height: 9px; border-radius: 3px; background: var(--accent); }
+
+  /* A: sidebar workbench */
+  .A .shell { display: grid; grid-template-columns: 250px 1fr; min-height: 640px; }
+  .A aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px; }
+  .A main { padding: 22px 28px; min-width: 0; }
+  .nav button { display: block; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+  .nav button[aria-current="page"] { background: var(--accent); color: var(--on); }
+  .nav { margin-bottom: 18px; }
+
+  /* B: reading desk */
+  .B .top { display: flex; gap: 4px; align-items: center; border-bottom: 2px solid var(--ink); padding: 0 24px; flex-wrap: wrap; }
+  .B .top strong { margin-right: 24px; font-size: 17px; }
+  .top button { font: inherit; color: inherit; background: none; border: 0; padding: 13px 14px; cursor: pointer; }
+  .top button[aria-current="page"] { box-shadow: inset 0 -4px 0 var(--accent); font-weight: 700; }
+  .B main, .C main { padding: 22px 28px; }
+  .page, .reading { font-family: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif; font-size: 17px; line-height: 1.65; }
+  .desk { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; }
+
+  /* C: compare bench */
+  .C .top { display: flex; gap: 4px; align-items: center; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 24px; flex-wrap: wrap; }
+  .C .top strong { margin-right: 24px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .lane { border-top: 4px solid var(--accent); }
+  .lane.second { border-top-color: var(--two); }
+
+  .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .big { font-size: 26px; font-weight: 700; }
+
+  @media (max-width: 800px) {
+    .A .shell, .desk, .two, .split, .cols3 { grid-template-columns: 1fr; }
+    .A aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+
+<div class="chooser">
+  <h1>Interface mockups for Milestone 7</h1>
+  <p>Three layouts, three screens each. Click a source number, a chunk, or a menu item to try them.
+     All documents, answers and scores are made up to show the layout; they are not benchmark results.</p>
+  <div class="row" id="directions" aria-label="Design"></div>
+  <div class="about" id="about"></div>
+</div>
+
+<div class="app" id="app"></div>
+
+<script>
+// ---- What the mockups show (sample content) ----------------------------------
+const SCREENS = ["Documents", "Playground", "Evaluation"];
+
+const DESIGNS = {
+  A: { name: "A. Workbench", screens: SCREENS,
+       good: "Familiar and compact. Settings stay in the sidebar while results change.",
+       bad: "Sources and trace are folded away, so you scroll and expand to check an answer.",
+       build: "Lowest: standard Streamlit widgets with a colour theme." },
+  B: { name: "B. Reading desk", screens: SCREENS,
+       good: "The answer and its evidence sit side by side. Easiest for someone who has never seen it.",
+       bad: "Less room for settings; they open from a small panel. Needs a wide screen.",
+       build: "Medium: two columns plus custom HTML for highlighting. A clicked source number reloads the page section." },
+  C: { name: "C. Compare bench", screens: SCREENS,
+       good: "Two pipelines side by side everywhere, which is what a benchmarking tool is for. Strong in a demo.",
+       bad: "Busiest. A single question takes twice as long because it runs twice.",
+       build: "Highest: everything in B's custom HTML, doubled, plus two queries per question." },
+};
+
+const SOURCES = [
+  { n: 1, doc: "handbook.pdf", page: 4, score: 0.82,
+    before: "Annual leave. ", hit: "Full-time employees receive twenty days of paid leave each year.", after: " Leave accrues monthly from the first day of work." },
+  { n: 2, doc: "handbook.pdf", page: 5, score: 0.74,
+    before: "", hit: "Up to five unused days carry over to the next year.", after: " Managers approve requests in the HR portal." },
+  { n: 0, doc: "security.pdf", page: 2, score: 0.41,
+    before: "Every visitor must sign in at reception.", hit: "", after: " Lost badges are reported within one hour." },
+];
+
+const STAGES = [ // name, milliseconds, colour
+  ["Rewrite query", 3100, "#9b6ad6"], ["Search", 900, "#2f9e8f"], ["Rerank", 1400, "#d98a2b"], ["Write answer", 17600, "#4d7fd1"],
+];
+
+const DOCS = [ // name, status, colour, chunks, file size
+  ["handbook.pdf", "Indexed", "good", 42, "1.2 MB"], ["security.pdf", "Indexed", "good", 17, "380 KB"],
+  ["price-list.xlsx", "Indexing", "wait", "–", "54 KB"], ["scan-0031.pdf", "Failed: no readable text", "bad", 0, "2.8 MB"],
+];
+
+const RESULTS = [ // pipeline, recall@5, MRR, correctness, faithfulness, seconds, tokens
+  ["Dense", .72, .61, .68, .88, 19, 1450], ["Hybrid", .86, .74, .77, .90, 21, 1480], ["Hybrid + rerank", .88, .83, .81, .92, 27, 1120],
+];
+
+const QUESTIONS = [ // question, dense, hybrid, hybrid+rerank
+  ["What does error ERR-4021 mean?", "Missed", "Correct", "Correct"],
+  ["How many leave days carry over?", "Correct", "Correct", "Correct"],
+  ["Which grade gets 25 days?", "Correct", "Wrong", "Correct"],
+  ["What is the parking fee?", "Said don't know", "Said don't know", "Said don't know"],
+];
+
+// ---- Pieces shared by the designs --------------------------------------------
+const field = (label, value) => `<div class="field"><span>${label}</span><div class="box">${value}<span aria-hidden="true">▾</span></div></div>`;
+const cite = n => `<button class="cite" data-source="${n}" aria-label="Show source ${n}">${n}</button>`;
+const ANSWER = `Full-time employees receive twenty days of paid leave each year ${cite(1)}. Up to five days you don't use carry over to the next year ${cite(2)}.`;
+// A citation identifies a whole chunk, not a sentence, so the whole chunk is highlighted.
+const mark = s => `<mark>${s.before}${s.hit}${s.after}</mark>`;
+
+const chunks = () => SOURCES.map(s => `
+  <div class="chunk ${s.n === chosen ? "on" : ""}" data-source="${s.n}" tabindex="0">
+    <b>${s.n ? "Source " + s.n : "Not used"}</b> <span class="soft">${s.doc}, page ${s.page}. Similarity ${s.score}</span>
+    <div>${s.before}${s.hit}${s.after}</div>
+  </div>`).join("");
+
+function timeline(stages = STAGES) {
+  const total = stages.reduce((sum, s) => sum + s[1], 0);
+  return `<div class="timeline">${stages.map(s => `<i style="width:${s[1] / total * 100}%;background:${s[2]}" title="${s[0]}"></i>`).join("")}</div>
+    <div class="legend">${stages.map(s => `<span><b style="background:${s[2]}"></b>${s[0]} ${(s[1] / 1000).toFixed(1)} s</span>`).join("")}
+    <span class="soft">Total ${(total / 1000).toFixed(1)} s</span></div>`;
+}
+
+const docTable = () => `<div class="scroll"><table><tr><th>Document</th><th>Status</th><th class="n">Chunks</th><th class="n">Size</th></tr>
+  ${DOCS.map(d => `<tr><td>${d[0]}</td><td class="${d[2]}">${d[1]}</td><td class="n">${d[3]}</td><td class="n">${d[4]}</td></tr>`).join("")}</table></div>`;
+
+const scoreTable = () => `<div class="scroll"><table><tr><th>Pipeline</th><th class="n">Recall@5</th><th class="n">MRR</th><th class="n">Correct</th><th class="n">Faithful</th><th class="n">Seconds</th><th class="n">Tokens</th></tr>
+  ${RESULTS.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(v => `<td class="n">${v < 1 ? v.toFixed(2) : v}</td>`).join("")}</tr>`).join("")}</table></div>`;
+
+const verdict = v => `<td class="${v === "Wrong" || v === "Missed" ? "bad" : "good"}">${v}</td>`;
+const questionTable = () => `<div class="scroll"><table><tr><th>Question</th>${RESULTS.map(r => `<th>${r[0]}</th>`).join("")}<th></th></tr>
+  ${QUESTIONS.map(q => `<tr><td>${q[0]}</td>${q.slice(1).map(verdict).join("")}<td><span class="tag">Open trace</span></td></tr>`).join("")}</table></div>`;
+
+const bars = (title, column) => `<div class="panel"><h3>${title}</h3>${RESULTS.map(r => `
+  <div style="display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;margin:6px 0">
+    <span>${r[0]}</span><div><div class="bar" style="width:${r[column] * 100}%"></div></div><span>${r[column].toFixed(2)}</span></div>`).join("")}</div>`;
+
+// Quality against speed: up and to the left is better.
+function scatter() {
+  const x = s => 50 + (s - 15) * 22, y = q => 190 - (q - .6) * 600;
+  return `<svg viewBox="0 0 420 225" width="100%" role="img" aria-label="Correctness against seconds per answer">
+    <path d="M45 10V195H410" fill="none" stroke="var(--line)"/>
+    ${[.6, .7, .8].map(q => `<text x="12" y="${y(q) + 4}" fill="var(--soft)" font-size="11">${q.toFixed(1)}</text>`).join("")}
+    ${[15, 20, 25, 30].map(s => `<text x="${x(s) - 8}" y="212" fill="var(--soft)" font-size="11">${s} s</text>`).join("")}
+    ${RESULTS.map(r => `<circle cx="${x(r[5])}" cy="${y(r[3])}" r="7" fill="var(--accent)"/>
+      <text x="${x(r[5]) + 11}" y="${y(r[3]) + 4}" fill="var(--ink)" font-size="12">${r[0]}</text>`).join("")}</svg>`;
+}
+
+// Chunks of one document, as shown when browsing (no search, so no scores).
+const DOC_CHUNKS = [
+  ["Page 4, 38 tokens", SOURCES[0].before + SOURCES[0].hit + SOURCES[0].after],
+  ["Page 5, 27 tokens", SOURCES[1].hit + SOURCES[1].after],
+  ["Page 5, 31 tokens", "Employees may take ten days of paid sick leave. A doctor's note is needed after three days."],
+];
+const docChunks = () => DOC_CHUNKS.map((c, i) => `<div class="chunk"><b>Chunk ${i + 1}</b> <span class="soft">${c[0]}</span><div>${c[1]}</div></div>`).join("");
+
+// ---- A. Workbench ------------------------------------------------------------
+const A = {
+  Documents: () => `<h2>Documents</h2>
+    <div class="panel"><b>Drop files here</b> <span class="soft">PDF, Word, PowerPoint, Excel, HTML, Markdown, CSV or text, up to 50 MB</span></div>
+    ${docTable()}<br>
+    <div class="split"><div><h3>Chunks in handbook.pdf</h3>${docChunks()}</div>
+      <div><h3>Build a new index</h3>${field("Chunking", "Recursive")}${field("Chunk size (tokens)", "512")}${field("Overlap", "64")}<span class="btn">Build index</span></div></div>`,
+  Playground: () => `<h2>Ask your documents</h2>
+    <div class="box">How much annual leave do I get, and does it carry over?</div><p><span class="btn">Ask</span></p>
+    <div class="panel reading">${ANSWER}</div>
+    <details open class="panel"><summary>Sources (2 used, 1 left out)</summary><br>${chunks()}</details>
+    <details class="panel"><summary>Timing and tokens</summary>${timeline()}<p class="soft">1,480 tokens in, 41 out</p></details>`,
+  Evaluation: () => `<h2>Evaluation</h2>
+    <div class="cols3">${field("Dataset", "golden v1 (60 questions)")}${field("Pipelines", "3 selected")}<div class="field"><span>&nbsp;</span><span class="btn">Run experiment</span></div></div>
+    ${scoreTable()}<br><div class="split">${bars("Recall@5", 1)}${bars("Answer correctness", 3)}</div>
+    <h3>Questions</h3>${questionTable()}<p><span class="btn quiet">Download CSV</span></p>`,
+};
+
+// ---- B. Reading desk ---------------------------------------------------------
+const B = {
+  Documents: () => `<div class="desk">
+    <div><h2>Library</h2>${docTable()}<p><span class="btn">Add documents</span> <span class="btn quiet">Build index</span></p></div>
+    <div><h3>handbook.pdf, page 4</h3><div class="panel page">${SOURCES.slice(0, 2).map(s => `
+      <p class="chunk ${s.n === chosen ? "on" : ""}" data-source="${s.n}" tabindex="0">${s.before}${s.hit}${s.after}</p>`).join("")}</div>
+      <p class="soft">Each bar in the margin is one chunk. Chunk ${chosen || 1}: 38 tokens, recursive chunking.</p></div></div>`,
+  Playground: () => {
+    const s = SOURCES.find(x => x.n === chosen) || SOURCES[0];
+    return `<div class="desk">
+    <div><h2>How much annual leave do I get, and does it carry over?</h2>
+      <div class="page" style="font-size:21px">${ANSWER}</div>
+      <p class="soft">Answered in 23 s with "Hybrid + rerank"</p>
+      <details class="panel"><summary>Change settings</summary><div class="split" style="margin-top:10px">
+        <div>${field("Index build", "Recursive, 512 tokens")}${field("Search", "Hybrid")}${field("Chunks to retrieve", "5")}</div>
+        <div>${field("Rerank", "Cross-encoder")}${field("Query changes", "Rewrite")}${field("Model", "qwen2.5:7b-instruct")}</div></div></details>
+      <h3>Where the time went</h3>${timeline()}
+      <p><span class="box" style="margin-top:28px">Ask another question<span class="btn">Ask</span></span></p></div>
+    <div><h3>${s.doc}, page ${s.page}</h3><div class="panel page"><p class="soft">${s.n === 2 ? DOC_CHUNKS[0][1] : ""}</p><p>${mark(s)}</p><p class="soft">${s.n === 1 ? DOC_CHUNKS[1][1] : ""}</p></div>
+      <p class="soft">Source ${s.n || "not used"}. Similarity ${s.score}. Ranked ${SOURCES.indexOf(s) + 1} of 3.</p>
+      <h3>Also retrieved</h3>${SOURCES.filter(x => x !== s).map(x => `<div class="chunk" data-source="${x.n}" tabindex="0">${x.n ? "Source " + x.n : "Not used"}: ${x.doc}, page ${x.page}</div>`).join("")}</div></div>`;
+  },
+  Evaluation: () => `<h2>Hybrid + rerank answered most questions correctly</h2>
+    <p class="soft">It was also the slowest: 27 s per answer against 19 s for dense. Dataset golden v1, 60 questions.</p>
+    <div class="cols3">${RESULTS.map(r => `<div class="panel"><h3>${r[0]}</h3><div class="big">${Math.round(r[3] * 100)}%</div>correct, ${r[5]} s per answer</div>`).join("")}</div>
+    <div class="desk"><div><h3>Questions the pipelines disagree on</h3>${questionTable()}</div><div><h3>Quality against speed</h3>${scatter()}</div></div>
+    <details class="panel"><summary>All metrics</summary>${scoreTable()}</details>`,
+};
+
+// ---- C. Compare bench --------------------------------------------------------
+const lane = (name, second, seconds, answer, stages) => `<div class="panel lane ${second ? "second" : ""}">
+  ${field(second ? "Pipeline B" : "Pipeline A", name)}<p class="reading">${answer}</p>${timeline(stages)}
+  <p class="soft">${seconds} s, ${second ? "1,120" : "1,450"} tokens in</p></div>`;
+
+const C = {
+  Documents: () => `<h2>Same document, two ways of chunking</h2>
+    <div class="two">${[["Recursive, 512 tokens", "42 chunks, average 310 tokens", [SOURCES[0].before + SOURCES[0].hit + SOURCES[0].after + " " + SOURCES[1].hit + SOURCES[1].after]],
+      ["Sentence, 2 per chunk", "118 chunks, average 46 tokens", [SOURCES[0].before + SOURCES[0].hit, SOURCES[0].after + " " + SOURCES[1].hit, SOURCES[1].after]]]
+      .map((c, i) => `<div class="panel lane ${i ? "second" : ""}">${field("Index build", c[0])}<p class="soft">${c[1]}</p>${c[2].map((t, k) => `<div class="chunk">${k + 1}. ${t}</div>`).join("")}</div>`).join("")}</div>
+    <div class="panel"><h3>Files</h3>${docTable()}</div>`,
+  Playground: () => `<div class="box">How much annual leave do I get, and does it carry over?<span class="btn">Ask both</span></div><br>
+    <div class="two">
+      ${lane("Dense", false, 19, `Full-time employees receive twenty days of paid leave each year ${cite(1)}.`, [STAGES[1], ["Write answer", 18100, "#4d7fd1"]])}
+      ${lane("Hybrid + rerank", true, 23, ANSWER, STAGES)}</div>
+    <div class="panel"><h3>What each pipeline retrieved</h3><div class="scroll"><table><tr><th>Source</th><th class="n">Rank in A</th><th class="n">Rank in B</th><th>Text</th></tr>
+      ${[["handbook.pdf p4", 1, 1, SOURCES[0]], ["handbook.pdf p5", "not found", 2, SOURCES[1]], ["security.pdf p2", 2, 3, SOURCES[2]]].map(r => `
+      <tr class="chunk ${r[3].n === chosen ? "on" : ""}" data-source="${r[3].n}" tabindex="0"><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td>${r[3].hit || r[3].before}</td></tr>`).join("")}</table></div></div>`,
+  Evaluation: () => `<div class="split"><div class="panel"><h3>Quality against speed</h3>${scatter()}</div>
+      <div>${bars("Recall@5", 1)}${bars("Faithfulness", 4)}</div></div>
+    <div class="panel">${scoreTable()}</div>
+    <div class="panel"><h3>Question by question, compared with Dense</h3>${questionTable()}</div>
+    <span class="btn">Run experiment</span> <span class="btn quiet">Download CSV</span>`,
+};
+
+// ---- Drawing and clicks ------------------------------------------------------
+const VIEWS = { A, B, C };
+let design = "A", screen = "Playground", chosen = 1;
+
+function menu() {
+  return SCREENS.map(s => `<button data-screen="${s}" ${s === screen ? 'aria-current="page"' : ""}>${s}</button>`).join("");
+}
+
+function draw() {
+  document.getElementById("directions").innerHTML = Object.entries(DESIGNS).map(([key, d]) =>
+    `<button class="pick" data-design="${key}" aria-pressed="${key === design}">${d.name}</button>`).join("");
+  const d = DESIGNS[design];
+  document.getElementById("about").innerHTML = `<dl><dt>Good at</dt><dd>${d.good}</dd><dt>Weak at</dt><dd>${d.bad}</dd><dt>Effort to build</dt><dd>${d.build}</dd></dl>`;
+
+  const body = VIEWS[design][screen]();
+  const app = document.getElementById("app");
+  app.className = "app " + design;
+  app.innerHTML = design === "A"
+    ? `<div class="shell"><aside><h3>Enterprise RAG</h3><nav class="nav">${menu()}</nav>
+         ${field("Collection", "HR policies")}${field("Index build", "Recursive, 512 tokens")}
+         ${screen === "Playground" ? field("Search", "Hybrid") + field("Chunks to retrieve", "5") + field("Rerank", "Cross-encoder") + field("Query changes", "Rewrite") + field("Model", "qwen2.5:7b-instruct") : ""}</aside>
+       <main>${body}</main></div>`
+    : `<nav class="top"><strong>Enterprise RAG</strong>${menu()}<span style="margin-left:auto" class="soft">HR policies</span></nav><main>${body}</main>`;
+}
+
+document.addEventListener("click", event => {
+  const target = event.target.closest("[data-design], [data-screen], [data-source]");
+  if (!target) return;
+  if (target.dataset.design) design = target.dataset.design;
+  else if (target.dataset.screen) screen = target.dataset.screen;
+  else chosen = Number(target.dataset.source);
+  draw();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.target.matches(".chunk")) event.target.click();
+});
+
+// Links such as design.html#B-Evaluation open that view directly.
+const [wantedDesign, wantedScreen] = location.hash.slice(1).split("-");
+if (DESIGNS[wantedDesign]) design = wantedDesign;
+if (SCREENS.includes(wantedScreen)) screen = wantedScreen;
+draw();
+</script>
+</body>
+</html>

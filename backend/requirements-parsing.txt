@@ -1,0 +1,2 @@
+# Document parsing (large: pulls in PyTorch). Needed by the worker.
+docling>=2.100
