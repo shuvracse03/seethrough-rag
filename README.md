@@ -7,6 +7,18 @@ with pgvector for search, Ollama for the models.
 `backend/` is FastAPI + Celery, `frontend/` is the Streamlit interface. The design is described in
 [enterprise_rag_benchmarking_plan.md](enterprise_rag_benchmarking_plan.md).
 
+## Architecture & Engineering Highlights
+
+<img src="images/architecture.jpeg" alt="Enterprise RAG architecture" width="100%">
+
+This project is built as a local-first, observable, and testable RAG workbench rather than a black-box wrapper:
+
+- **Full-Stage Execution Tracing:** Every query persists a step-by-step trace (`Query changes` → `Search` → `Rerank` → `Context` → `Answer`) with per-stage latency, token counts, intermediate scores, and explicit drop-off reasons.
+- **Asynchronous Ingestion & Evaluation:** Heavy document parsing (Docling + OCR), chunking, embedding, and batch evaluation experiments run asynchronously via **Celery + Redis** with live status updates.
+- **Modular Strategy Registry:** Swap chunking (`fixed`, `recursive`, `sentence`, `layout`, `parent_child`, `semantic`, `contextual_header`, `proposition`), retrieval (`dense`, `bm25`, `hybrid` RRF, `mmr`), query transforms (`rewrite`, `multi_query`, `hyde`), and cross-encoder reranking without rewriting core pipelines.
+- **Quantitative Benchmarking:** Compare up to 4 pipelines side by side on frozen datasets using `Hit Rate@k`, `Recall@k`, `Precision@k`, `MRR@k`, `MAP@k`, `NDCG@k`, citation accuracy, abstention correctness, and optional LLM-as-a-judge grading—with `metrics_by_k` stored so `k` can be rescored instantaneously.
+- **Local-First & Zero Vendor Lock-In:** Powered by PostgreSQL (`pgvector`), Redis, Ollama (`nomic-embed-text`, `qwen2.5:7b-instruct`), and Sentence-Transformers cross-encoders.
+
 - [How the interface works](#how-the-interface-works): [top bar](#the-top-bar),
   [Documents](#1-documents), [Playground](#2-playground), [Evaluation](#3-evaluation),
   [Glossary](#4-glossary)
@@ -50,7 +62,7 @@ The same controls sit at the top of every screen.
 
 Here you add documents, turn them into chunks and read the result.
 
-![The Documents screen with one indexed PDF, the chunking menu open and the list of chunks](images/chunking.png)
+<img src="images/chunking.png" alt="The Documents screen with one indexed PDF, the chunking menu open and the list of chunks" width="1771">
 
 **Add documents.** Drop files into the box, then press **Upload**. PDF, DOCX, PPTX, XLSX, CSV,
 TXT, Markdown and HTML are accepted, up to 50 MB each.
@@ -78,7 +90,7 @@ page numbers and token counts.
 
 Here you ask one question and inspect every step between the question and the answer.
 
-![The Playground with a question, its answer, the cited source and the five stages](images/playground_1.png)
+<img src="images/playground_1.png" alt="The Playground with a question, its answer, the cited source and the five stages" width="1771">
 
 #### Ask a question
 
@@ -124,7 +136,7 @@ share of the total time. Click a box to see its details.
 | 4. Context       | The exact text the model was given, and what was left out and why                                              |
 | 5. Answer        | Model, prompt version, tokens, time and the list of citations                                                  |
 
-![The Rerank stage: search order on the left, reranked order on the right](images/playground_2.png)
+<img src="images/playground_2.png" alt="The Rerank stage: search order on the left, reranked order on the right" width="1695">
 
 In the **Rerank** view, a green ▲ means a chunk moved up, a red ▼ that it moved down, and
 _dropped_ that it did not make the final list. Above, the chunk that search placed 10th moved to
@@ -143,7 +155,7 @@ _dropped_ that it did not make the final list. Above, the chunk that search plac
 One question tells you little. Here you run many questions through several pipelines and compare
 them.
 
-![The Evaluation screen with retrieval scores, precision and recall charts, answer scores and per-question results](images/evaluation.png)
+<img src="images/evaluation.png" alt="The Evaluation screen with retrieval scores, precision and recall charts, answer scores and per-question results" width="1016">
 
 #### Run an experiment
 
@@ -205,7 +217,7 @@ _Error_ if the search failed, or _(no answer)_ after it if only the answer did. 
 Short definitions of the chunking, query and retrieval strategies, the reranking and context
 options and every metric. It needs no collection.
 
-![Explanation of different terms/techniques used ](images/glossary.png)
+<img src="images/glossary.png" alt="Explanation of different terms/techniques used " width="1016">
 
 ## Troubleshooting
 
